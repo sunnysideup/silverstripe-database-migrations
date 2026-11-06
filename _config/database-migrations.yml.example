@@ -1,4 +1,8 @@
-
-Sunnysideup\DatabaseMigrations\Interfaces\AtomicMigrationApi:
+---
+Name: app-database-migrations
+After:
+  - '#database-migrations'
+---
+Sunnysideup\DatabaseMigrations\Api\AtomicMigrationApi:
   also_run:
     Not\My\Task\But\Keen\ToRunIt\BuildTask: 21

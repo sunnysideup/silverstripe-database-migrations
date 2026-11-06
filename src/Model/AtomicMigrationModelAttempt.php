@@ -54,7 +54,7 @@ class AtomicMigrationModelAttempt extends DataObject
         $task = $this->Task();
         $title = $task ? $task->Title : 'Unknown Task';
         $status = $this->Successful ? 'Successful' : ($this->Completed ? 'Failed' : 'Incomplete');
-        $currency = $this->getIsCurrent() ? '(Current)' : '(Outdated)';
+        $currency = $this->getIsCurrent() ? '(Current signature)' : '(Task changed since)';
 
         return sprintf('%s - %s %s', $title, $status, $currency);
     }

@@ -6,6 +6,7 @@ use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\ReadonlyField;
 use SilverStripe\ORM\FieldType\DBField;
 use SilverStripe\ORM\FieldType\DBHTMLText;
+use Sunnysideup\DatabaseMigrations\Api\AtomicMigrationApi;
 
 trait AtomicMigrationModelTrait
 {
@@ -48,13 +49,13 @@ trait AtomicMigrationModelTrait
             [
                 ReadonlyField::create(
                     'RunNowCurrentHash',
-                    'Run All Uncompleted Migrations',
+                    'Run All Recommended Migrations',
                     DBHTMLText::create_field(
                         'HTMLText',
-                        '<a href="/dev/tasks/run-atomic-migrations" target="_blank">Run All Uncompleted Migrations</a>'
+                        '<a href="/dev/tasks/' . AtomicMigrationApi::RUN_ALL_SEGMENT . '" target="_blank">Run All Recommended Migrations</a>'
                     )
                 )
-                    ->setDescription('On the command line you can run: vendor/bin/sake dev/tasks/run-atomic-migrations')
+                    ->setDescription('On the command line you can run: ' . AtomicMigrationApi::inst()->getRunAllCommand())
             ]
         );
 

@@ -2,17 +2,20 @@
 
 ## Overview
 
-This module provides an automatic migration system for SilverStripe that ensures your BuildTasks run exactly once (or on every update) across all environments without manual intervention.
+This module tracks your migration BuildTasks across all environments and tells you which ones still need to be run.
 
-**Problem it solves:** Remembering to run upgrade tasks on every server instance (dev, staging, production) is error-prone. This module automatically tracks and runs migrations during `dev/build`.
+**Problem it solves:** Remembering to run upgrade tasks on every server instance (dev, staging, production) is error-prone. This module tracks every migration and, at the end of `dev/build`, shows a very clear NOTE listing the migrations that are recommended to run.
+
+**Nothing is ever run automatically.** `dev/build` only suggests; you run the migrations on purpose.
 
 ## Features
 
-- **Automatic Execution**: Migrations run automatically during `dev/build`
-- **Run Once or On Update**: Choose whether tasks run once ever, or re-run when the file changes
+- **Suggest Only**: `dev/build` never runs a migration. It prints a clear NOTE at the end listing what is recommended to run
+- **Recommended in the CMS**: the model admin lists migrations that are recommended to run (at the top, flagged "Recommended to run")
+- **Run Once**: a migration that has run successfully is not recommended again
 - **Tracking**: Records all migration attempts with success/failure status
-- **Admin Interface**: View migration history in the CMS at `/admin/atomic-migration-admin`, but only when you are logged-in as default admin.
-- **File Hash Tracking**: Detects when migration code changes and can re-run if needed
+- **Admin Interface**: View migration history in the CMS at `/admin/database-migration-admin`, but only when you are logged-in as default admin.
+- **Signature Tracking**: Detects when the code of a migration has changed since it was run and notes this (it is never a reason to run it again)
 - **Error Handling**: Captures and stores error messages for failed migrations
 
 ## Installation
@@ -25,6 +28,18 @@ Then run:
 ```bash
 sake dev/build flush=1
 ```
+
+At the end of the build you will see something like:
+
+```
+================================================================================
+  NOTE: 1 DATABASE MIGRATION IS RECOMMENDED TO RUN - NOT RUN AUTOMATICALLY
+================================================================================
+      vendor/bin/sake dev/tasks/run-atomic-migrations
+```
+
+Run that task to run all recommended migrations (and record them as done).
+Add `dryrunonly=1` to only list them.
 
 ## Usage
 
@@ -111,26 +126,31 @@ Sunnysideup\DatabaseMigrations\Api\AtomicMigrationApi:
 ## How It Works
 
 1. During `dev/build`, the module finds all classes implementing `AtomicMigrationInterface` (plus any configured in `also_run`)
-2. For each task, it checks if it has been run successfully with the current file hash
-3. If not, it creates an attempt record and runs the task
-4. The attempt is marked as successful or failed (with error message)
-5. Next time `dev/build` runs, successful migrations are skipped
-6. Failed migrations can re-run if `canRunAgainOnFailure()` returns `true`
+2. For each task, it checks if it has ever been run successfully
+3. If not, the migration is flagged as "recommended to run". **It is not run.**
+4. At the very end of `dev/build` a NOTE lists all recommended migrations and how to run them
+5. You run `vendor/bin/sake dev/tasks/run-atomic-migrations` (or use the link in the CMS)
+6. Each run is recorded as an attempt (success / failure with error message)
+7. Successful migrations are no longer recommended (even if their code changes later); failed migrations stay recommended only if `canRunAgainOnFailure()` returns `true`
 
-### File Hash Tracking
+### Signature (File Hash) Tracking
 
-The module calculates an MD5 hash of your migration task file. If you update the task code:
+The module calculates an MD5 hash (the "signature") of your migration task file and stores it with every attempt.
+If you change the task code after it has been run:
 
-- The hash changes
-- The migration will run again (even if it succeeded before)
-- This is useful for migrations that need to run multiple times as you refine them
+- The signature no longer matches the one from the last run
+- This is **noted** (at the end of `dev/build`, and in the CMS as "Changed since last run")
+- It is **not** a reason to run the migration again: it is not recommended and never run automatically
+- If you really do want to run it again, delete its attempt(s) in the database, or run the task directly
 
 ## Viewing Migration Status
 
-Visit `/admin/atomic-migration-admin` in your CMS to view:
+Visit `/admin/database-migration-admin` in your CMS to view:
 
 - **Migration Tasks**: All registered migrations and their status
-  - Status: Pending, Success, Failed, or Outdated
+  - Recommended to run (yes / no), listed first
+  - Status: Recommended to run, Not yet run, Success, Success (changed since), or Failed
+  - Changed since last run (signature changed; information only)
   - Number of attempts
   - Current file hash
   
@@ -232,11 +252,13 @@ public function canRunAgainOnFailure(): bool
 
 ### Migration Not Running
 
+Migrations never run during `dev/build`. Run `vendor/bin/sake dev/tasks/run-atomic-migrations`.
+
 1. Check it implements `AtomicMigrationInterface` or is in the `also_run` config
 2. Run `sake dev/build flush=1` to clear caches
 3. Check the admin interface to see if it's been marked as successful already
 
-### Migration Keeps Running
+### Migration Keeps Showing as Changed
 
 If the file hash keeps changing:
 
@@ -245,11 +267,11 @@ If the file hash keeps changing:
 
 ### Migration Failed
 
-1. Visit `/admin/atomic-migration-admin`
+1. Visit `/admin/database-migration-admin`
 2. Click on "Migration Attempts"
 3. Find the failed attempt and view the error message
 4. Fix the issue in your task code
-5. If `canRunAgainOnFailure()` returns `true`, just run `dev/build` again
+5. If `canRunAgainOnFailure()` returns `true`, just run `run-atomic-migrations` again
 6. If it returns `false`, you may need to manually delete the failed attempt record
 
 ## Advanced Configuration
@@ -301,7 +323,9 @@ $model->getHasRunWithCurrentClassConfiguration(): bool
 $model->getHasRunSuccessfullyWithCurrentClassConfiguration(): bool
 $model->getNumberOfAttempts(): int
 $model->getLastAttempt(): ?AtomicMigrationModelAttempt
-$model->getStatus(): string // 'Pending', 'Success', 'Failed', or 'Outdated'
+$model->getStatus(): string // 'Recommended to run', 'Not yet run', 'Success', 'Success (changed since)', or 'Failed'
+$model->getShouldRun(): bool // recommended to run?
+$model->getHasSignatureChanged(): bool // task changed since last run? (information only)
 $model->getStatusMessage(): string // Human-readable status
 $model->getCurrentHash(): string
 ```

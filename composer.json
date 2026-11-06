@@ -1,6 +1,6 @@
 {
     "name": "sunnysideup/database-migrations",
-    "description": "Add an Atomic Migration interface to any BuildTask and it will automatically run them on dev/build and record that they have run in the database.",
+    "description": "Add an Atomic Migration interface to any BuildTask: dev/build and the CMS will recommend (never auto-run) the ones that still need to run, and runs are recorded in the database.",
     "type": "silverstripe-vendormodule",
     "keywords": [
         "atomic",

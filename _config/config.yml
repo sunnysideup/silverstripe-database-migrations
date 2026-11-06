@@ -1,1 +1,8 @@
-# see https://docs.silverstripe.org/en/developer_guides/configuration/configuration/
+---
+Name: database-migrations
+---
+# Migrations are NEVER run automatically. After dev/build we only print a NOTE
+# with the migrations that are recommended to run.
+SilverStripe\ORM\DatabaseAdmin:
+  extensions:
+    - Sunnysideup\DatabaseMigrations\Extensions\DatabaseAdminExtension
