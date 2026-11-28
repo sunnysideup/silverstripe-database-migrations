@@ -4,12 +4,6 @@ Name: database-migrations
 # Migrations are NEVER run automatically. After dev/build we only print a NOTE
 # with the migrations that are recommended to run.
 
-# ### @@@@ START REPLACEMENT @@@@ ###
-# WHY: automated upgrade
-# OLD: SilverStripe\ORM\DatabaseAdmin
-# NEW: SilverStripe\Dev\DbBuild ...  (COMPLEX)
-# EXP: Removed deprecated class SilverStripe\ORM\DatabaseAdmin - replaced with DbBuild. See: https://docs.silverstripe.org/en/6/changelogs/6.0.0/
-# ### @@@@ STOP REPLACEMENT @@@@ ###
 SilverStripe\Dev\DbBuild:
   extensions:
     - Sunnysideup\DatabaseMigrations\Extensions\DatabaseAdminExtension
