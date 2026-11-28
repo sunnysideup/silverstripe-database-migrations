@@ -181,7 +181,7 @@ class AtomicMigrationModel extends DataObject
 
         // Auto-populate URLSegment if not set
         if (! $this->URLSegment && $this->TaskClassName) {
-            $this->URLSegment = $task?->config()->get('segment');
+            $this->URLSegment = $task ? $task::getNameWithoutNamespace() : null;
             if (! $this->URLSegment) {
                 $this->URLSegment = str_replace('\\', '-', $this->TaskClassName);
             }

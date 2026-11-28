@@ -4,7 +4,6 @@ namespace Sunnysideup\DatabaseMigrations\Api;
 
 use ReflectionClass;
 use SilverStripe\Control\Director;
-use SilverStripe\Control\HTTPRequest;
 use SilverStripe\Core\ClassInfo;
 use SilverStripe\Core\Config\Configurable;
 use SilverStripe\Core\Extensible;
@@ -12,6 +11,9 @@ use SilverStripe\Core\Injector\Injectable;
 use SilverStripe\Core\Injector\Injector;
 use SilverStripe\Core\Manifest\ClassLoader;
 use SilverStripe\ORM\DB;
+use SilverStripe\PolyExecution\PolyOutput;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Input\InputInterface;
 use Sunnysideup\DatabaseMigrations\Admin\AtomicMigrationAdmin;
 use Sunnysideup\DatabaseMigrations\Interfaces\AtomicMigrationInterface;
 use Sunnysideup\DatabaseMigrations\Model\AtomicMigrationModel;
@@ -162,7 +164,7 @@ class AtomicMigrationApi
 
     public function getRunAllCommand(): string
     {
-        return 'vendor/bin/sake dev/tasks/' . self::RUN_ALL_SEGMENT;
+        return 'vendor/bin/sake tasks:' . self::RUN_ALL_SEGMENT;
     }
 
     public function getAdminLink(): string
@@ -295,8 +297,10 @@ class AtomicMigrationApi
      * This is only ever called explicitly (RunAtomicMigrations task) - never from dev/build.
      * With $dryRunOnly = true, nothing is run and only the suggestions are shown.
      */
-    public function run(?bool $dryRunOnly = false): void
+    public function run(?bool $dryRunOnly = false, ?InputInterface $input = null, ?PolyOutput $output = null): void
     {
+        $input ??= new ArrayInput([]);
+        $output ??= PolyOutput::create(Director::is_cli() ? PolyOutput::FORMAT_ANSI : PolyOutput::FORMAT_HTML);
         $statuses = $this->syncStatuses();
         $recommended = $statuses['Recommended'];
 
@@ -319,7 +323,7 @@ class AtomicMigrationApi
             DB::alteration_message('Running: ' . ($task->getTitle() ?: $entry['ClassName']), 'created');
             $attempt = AtomicMigrationModelAttempt::start_new_attempt($model);
             try {
-                $task->run(new HTTPRequest('GET', '/'));
+                $task->run($input, $output);
                 $attempt->Successful = true;
                 $attempt->Completed = true;
             } catch (Throwable $e) {

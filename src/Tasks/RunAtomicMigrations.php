@@ -4,6 +4,10 @@ namespace Sunnysideup\DatabaseMigrations\Tasks;
 
 use SilverStripe\Dev\BuildTask;
 use SilverStripe\ORM\DB;
+use SilverStripe\PolyExecution\PolyOutput;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Sunnysideup\DatabaseMigrations\Api\AtomicMigrationApi;
 
 /**
@@ -13,19 +17,28 @@ use Sunnysideup\DatabaseMigrations\Api\AtomicMigrationApi;
  */
 class RunAtomicMigrations extends BuildTask
 {
-    private static $segment = AtomicMigrationApi::RUN_ALL_SEGMENT;
+    protected static string $commandName = AtomicMigrationApi::RUN_ALL_SEGMENT;
 
-    protected $title = 'Run Atomic Migrations';
+    protected string $title = 'Run Atomic Migrations';
 
-    protected $description = 'Runs all atomic migrations that are recommended to run. Add ?dryrunonly=1 to only list them.';
+    protected static string $description = 'Runs all atomic migrations that are recommended to run. Add ?dryrunonly=1 (or --dryrunonly) to only list them.';
 
     private static bool $dry_run_only = false;
 
-    public function run($request)
+    public function getOptions(): array
     {
-        $dryRunOnly = ($request && $request->getVar('dryrunonly')) || $this->config()->get('dry_run_only');
+        return [
+            new InputOption('dryrunonly', null, InputOption::VALUE_NONE, 'Only list the recommended migrations'),
+        ];
+    }
+
+    protected function execute(InputInterface $input, PolyOutput $output): int
+    {
+        $dryRunOnly = $input->getOption('dryrunonly') || $this->config()->get('dry_run_only');
         DB::alteration_message('Running atomic migrations', 'created');
-        AtomicMigrationApi::inst()->run((bool) $dryRunOnly);
+        AtomicMigrationApi::inst()->run((bool) $dryRunOnly, $input, $output);
         DB::alteration_message('Finished running atomic migrations', 'created');
+
+        return Command::SUCCESS;
     }
 }

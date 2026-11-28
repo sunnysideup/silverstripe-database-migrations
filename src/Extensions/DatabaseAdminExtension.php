@@ -3,16 +3,8 @@
 namespace Sunnysideup\DatabaseMigrations\Extensions;
 
 use SilverStripe\Core\Extension;
-
-/**
-  * ### @@@@ START REPLACEMENT @@@@ ###
-  * WHY: automated upgrade
-  * OLD: SilverStripe\ORM\DatabaseAdmin
-  * NEW: SilverStripe\Dev\DbBuild ...  (COMPLEX)
-  * EXP: Removed deprecated class SilverStripe\ORM\DatabaseAdmin - replaced with DbBuild. See: https://docs.silverstripe.org/en/6/changelogs/6.0.0/
-  * ### @@@@ STOP REPLACEMENT @@@@ ###
-  */
-use SilverStripe\Dev\DbBuild;
+use SilverStripe\Dev\Command\DbBuild;
+use SilverStripe\PolyExecution\PolyOutput;
 use Sunnysideup\DatabaseMigrations\Api\AtomicMigrationApi;
 use Throwable;
 
@@ -23,26 +15,26 @@ use Throwable;
  *
  * Nothing is ever run from here: we only suggest.
  *
- * @extends Extension<DatabaseAdmin>
+ * @extends Extension<DbBuild>
  */
 class DatabaseAdminExtension extends Extension
 {
     /**
-     * Extension point in @see DatabaseAdmin::doBuild()
+     * Extension point in @see DbBuild::doBuild()
      */
-    public function onAfterBuild(bool $quiet, bool $populate, bool $testMode): void
+    public function onAfterBuild(PolyOutput $output, bool $populate, bool $testMode): void
     {
-        if ($quiet || $testMode) {
+        if ($output->isQuiet() || $testMode) {
             return;
         }
 
         try {
             $api = AtomicMigrationApi::inst();
             $statuses = $api->syncStatuses();
-            echo $api->getRecommendationNote($statuses['Recommended'], $statuses['Changed']);
+            $output->writeln($api->getRecommendationNote($statuses['Recommended'], $statuses['Changed']));
         } catch (Throwable $e) {
             // never break dev/build because of this module
-            echo PHP_EOL . 'NOTE: could not check for recommended database migrations: ' . $e->getMessage() . PHP_EOL;
+            $output->writeln(PHP_EOL . 'NOTE: could not check for recommended database migrations: ' . $e->getMessage() . PHP_EOL);
         }
     }
 }

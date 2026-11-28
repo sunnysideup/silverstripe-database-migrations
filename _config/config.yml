@@ -4,6 +4,6 @@ Name: database-migrations
 # Migrations are NEVER run automatically. After dev/build we only print a NOTE
 # with the migrations that are recommended to run.
 
-SilverStripe\Dev\DbBuild:
+SilverStripe\Dev\Command\DbBuild:
   extensions:
     - Sunnysideup\DatabaseMigrations\Extensions\DatabaseAdminExtension
