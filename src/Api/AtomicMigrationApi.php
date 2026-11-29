@@ -171,7 +171,7 @@ class AtomicMigrationApi
     {
         try {
             return Director::absoluteURL(AtomicMigrationAdmin::singleton()->Link());
-        } catch (Throwable $e) {
+        } catch (Throwable) {
             return '/admin/' . AtomicMigrationAdmin::config()->get('url_segment');
         }
     }

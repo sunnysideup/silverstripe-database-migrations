@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Sunnysideup\DatabaseMigrations\Tasks;
 
 use SilverStripe\Dev\BuildTask;

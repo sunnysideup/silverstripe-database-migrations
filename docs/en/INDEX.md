@@ -333,3 +333,8 @@ $model->getCurrentHash(): string
 ## Support
 
 For issues, please visit: https://github.com/sunnysideup/silverstripe-database-migrations/issues
+
+## Outstanding issues (Silverstripe 6 review)
+
+- README.md / docs/en/INDEX.md: usage examples still show the old `run($request)` BuildTask API and `dev/tasks/...` / `$segment`; consuming-project migration tasks must be converted to `execute(InputInterface, PolyOutput)` - minor.
+- src/Api/AtomicMigrationApi.php: mixes `DB::alteration_message()`/`echo` with `PolyOutput`, so output may be duplicated or formatted differently; verify on staging - minor.
