@@ -159,7 +159,7 @@ class AtomicMigrationModel extends DataObject
     * Get a nice status message for display
     */
 
-    public function onBeforeWrite(): void
+    protected function onBeforeWrite(): void
     {
         parent::onBeforeWrite();
         $this->CurrentHash = $this->getCurrentHash();

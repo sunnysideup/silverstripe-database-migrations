@@ -61,6 +61,7 @@ trait AtomicMigrationModelTrait
 
         return $fields;
     }
+
     public function canCreate($member = null, $context = []): bool
     {
         return false;

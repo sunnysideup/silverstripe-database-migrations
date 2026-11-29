@@ -50,7 +50,7 @@ class AtomicMigrationAdmin extends ModelAdmin
             $statuses = AtomicMigrationApi::inst()->syncStatuses();
             $recommended = $statuses['Recommended'];
             $changed = $statuses['Changed'];
-        } catch (Throwable $e) {
+        } catch (Throwable) {
             // the list itself is still useful without the up-to-date flags
         }
 

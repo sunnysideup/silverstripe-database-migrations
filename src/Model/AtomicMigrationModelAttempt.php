@@ -67,7 +67,7 @@ class AtomicMigrationModelAttempt extends DataObject
     }
 
 
-    public function onBeforeWrite(): void
+    protected function onBeforeWrite(): void
     {
         parent::onBeforeWrite();
         if (! $this->FileHash) {

@@ -32,9 +32,9 @@ class DatabaseAdminExtension extends Extension
             $api = AtomicMigrationApi::inst();
             $statuses = $api->syncStatuses();
             $output->writeln($api->getRecommendationNote($statuses['Recommended'], $statuses['Changed']));
-        } catch (Throwable $e) {
+        } catch (Throwable $throwable) {
             // never break dev/build because of this module
-            $output->writeln(PHP_EOL . 'NOTE: could not check for recommended database migrations: ' . $e->getMessage() . PHP_EOL);
+            $output->writeln(PHP_EOL . 'NOTE: could not check for recommended database migrations: ' . $throwable->getMessage() . PHP_EOL);
         }
     }
 }
