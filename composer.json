@@ -1,40 +1,39 @@
 {
-    "name": "sunnysideup/database-migrations",
-    "description": "Add an Atomic Migration interface to any BuildTask: dev/build and the CMS will recommend (never auto-run) the ones that still need to run, and runs are recorded in the database.",
-    "type": "silverstripe-vendormodule",
-    "keywords": [
-        "atomic",
-        "upgrade",
-        "migrate",
-        "convert",
-        "database migration",
-        "dev tool",
-        "reliable",
-        "up and downgrade"
-    ],
-    "license": "BSD-3-Clause",
-    "require": {
-        "silverstripe/framework": "^6.0",
-        "silverstripe/admin": "^3.0"
-    },
-    "require-dev": {},
-    "autoload": {
-        "psr-4": {
-            "Sunnysideup\\DatabaseMigrations\\": "src/"
-        }
-    },
-    "extra": {
-        "expose": [
-            "client/dist"
-        ]
-    },
-    "minimum-stability": "dev",
-    "prefer-stable": true,
-    "authors": [
-        {
-            "name": "Nicolaas Thiemen Francken",
-            "email": "modules@sunnysideup.co.nz",
-            "role": "lead developer"
-        }
+  "name": "sunnysideup/database-migrations",
+  "description": "Add an Atomic Migration interface to any BuildTask: dev/build and the CMS will recommend (never auto-run) the ones that still need to run, and runs are recorded in the database.",
+  "type": "silverstripe-vendormodule",
+  "keywords": [
+    "atomic",
+    "upgrade",
+    "migrate",
+    "convert",
+    "database migration",
+    "dev tool",
+    "reliable",
+    "up and downgrade"
+  ],
+  "license": "BSD-3-Clause",
+  "require": {
+    "silverstripe/framework": "^6.3.10",
+    "silverstripe/admin": "^3.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "Sunnysideup\\DatabaseMigrations\\": "src/"
+    }
+  },
+  "extra": {
+    "expose": [
+      "client/dist"
     ]
+  },
+  "minimum-stability": "dev",
+  "prefer-stable": true,
+  "authors": [
+    {
+      "name": "Nicolaas Thiemen Francken",
+      "email": "modules@sunnysideup.co.nz",
+      "role": "lead developer"
+    }
+  ]
 }
