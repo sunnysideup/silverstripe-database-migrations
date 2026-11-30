@@ -73,7 +73,7 @@ class AtomicMigrationApi
 
     private function isRunnableClass(string $className): bool
     {
-        return class_exists($className) && (new ReflectionClass($className))->isInstantiable();
+        return class_exists($className) && new ReflectionClass($className)->isInstantiable();
     }
 
     private function buildMigrationTaskEntry(string $className, ?int $sort): array
@@ -346,7 +346,7 @@ class AtomicMigrationApi
         $path = ClassLoader::inst()->getManifest()->getItemPath($className);
         if (! $path && class_exists($className)) {
             // not in the manifest (yet): ask PHP itself so we never end up with an empty hash
-            $path = (new ReflectionClass($className))->getFileName();
+            $path = new ReflectionClass($className)->getFileName();
         }
 
         return $path ?: null;
