@@ -31,6 +31,21 @@ class AtomicMigrationApi
      */
     public const RUN_ALL_SEGMENT = 'run-atomic-migrations';
 
+    /**
+     * The task option that marks changed migrations as seen (updates their stored hash).
+     */
+    public const ACKNOWLEDGE_CHANGED_OPTION = 'acknowledgechanged';
+
+    /**
+     * The task option that makes changed migrations never be noted as changed again.
+     */
+    public const MARK_DONE_FOREVER_OPTION = 'markdoneforever';
+
+    /**
+     * The task option that limits the options above to one migration (by class name).
+     */
+    public const CLASS_OPTION = 'class';
+
     private static array $also_run = [];
 
     public function getListOfMigrationTasks(): array
@@ -167,6 +182,86 @@ class AtomicMigrationApi
         return 'vendor/bin/sake tasks:' . self::RUN_ALL_SEGMENT;
     }
 
+    public function getAcknowledgeChangedCommand(): string
+    {
+        return $this->getRunAllCommand() . ' --' . self::ACKNOWLEDGE_CHANGED_OPTION;
+    }
+
+    public function getMarkDoneForeverCommand(): string
+    {
+        return $this->getRunAllCommand() . ' --' . self::MARK_DONE_FOREVER_OPTION;
+    }
+
+    /**
+     * Marks migrations that changed since their last run as "seen" by
+     * storing the current file hash on their latest attempt.
+     * A later edit of the file will be noted again.
+     * This NEVER runs a migration.
+     *
+     * @param string|null $className only this migration (null = all changed migrations)
+     *
+     * @return array the list entries that were acknowledged
+     */
+    public function acknowledgeChanges(?string $className = null): array
+    {
+        $acknowledged = [];
+        foreach ($this->getChangedEntries($className) as $entry) {
+            /** @var AtomicMigrationModel $model */
+            $model = $entry['Model'];
+            $attempt = $model->getLastAttempt();
+            if (! $attempt) {
+                continue;
+            }
+            $attempt->FileHash = $model->getCurrentHash();
+            $attempt->write();
+            $acknowledged[] = $entry;
+        }
+
+        // refresh the flags now that the hashes match
+        $this->syncStatuses();
+
+        return $acknowledged;
+    }
+
+    /**
+     * Marks migrations that changed since their last run as done forever:
+     * their changes are never noted again, not even after future edits.
+     * This NEVER runs a migration.
+     *
+     * @param string|null $className only this migration (null = all changed migrations)
+     *
+     * @return array the list entries that were marked
+     */
+    public function markChangesDoneForever(?string $className = null): array
+    {
+        $marked = [];
+        foreach ($this->getChangedEntries($className) as $entry) {
+            /** @var AtomicMigrationModel $model */
+            $model = $entry['Model'];
+            $model->IgnoreChangesForever = true;
+            $model->write();
+            $marked[] = $entry;
+        }
+
+        $this->syncStatuses();
+
+        return $marked;
+    }
+
+    private function getChangedEntries(?string $className): array
+    {
+        $changed = $this->syncStatuses()['Changed'];
+        $className = $className === null ? '' : ltrim(trim($className), '\\');
+        if ($className === '') {
+            return $changed;
+        }
+
+        return array_values(array_filter(
+            $changed,
+            fn (array $entry) => strcasecmp(ltrim($entry['ClassName'], '\\'), $className) === 0
+        ));
+    }
+
     public function getAdminLink(): string
     {
         try {
@@ -224,6 +319,11 @@ class AtomicMigrationApi
                 $out .= PHP_EOL . '  Changed since last run (note only):' . PHP_EOL
                     . '  ' . $changedIntro . PHP_EOL;
                 $out .= $this->itemsToText($changedItems);
+                $out .= PHP_EOL . '  To mark these as done (updates the stored hash, runs nothing):' . PHP_EOL . PHP_EOL
+                    . '      ' . $this->getAcknowledgeChangedCommand() . PHP_EOL . PHP_EOL
+                    . '  To never note changes to these again, even after future edits:' . PHP_EOL . PHP_EOL
+                    . '      ' . $this->getMarkDoneForeverCommand() . PHP_EOL . PHP_EOL
+                    . '  Add --' . self::CLASS_OPTION . '="Some\\Task\\Class" to only do one of them.' . PHP_EOL;
             }
             $out .= PHP_EOL . '  Review in the CMS: ' . $adminLink . PHP_EOL
                 . $line . PHP_EOL . PHP_EOL;
@@ -243,7 +343,14 @@ class AtomicMigrationApi
         }
         if ($changedItems !== []) {
             $html .= '<h3>Changed since last run (note only)</h3><p>' . htmlspecialchars($changedIntro) . '</p>'
-                . $this->itemsToHtml($changedItems);
+                . $this->itemsToHtml($changedItems)
+                . '<p><a href="' . htmlspecialchars(Director::absoluteURL('dev/tasks/' . self::RUN_ALL_SEGMENT . '?' . self::ACKNOWLEDGE_CHANGED_OPTION . '=1')) . '">'
+                . '<strong>mark these as done</strong></a> (updates the stored hash, runs nothing) '
+                . 'or on the command line: <code>' . htmlspecialchars($this->getAcknowledgeChangedCommand()) . '</code></p>'
+                . '<p><a href="' . htmlspecialchars(Director::absoluteURL('dev/tasks/' . self::RUN_ALL_SEGMENT . '?' . self::MARK_DONE_FOREVER_OPTION . '=1')) . '">'
+                . '<strong>mark these as done forever</strong></a> (never note changes to these again, even after future edits) '
+                . 'or on the command line: <code>' . htmlspecialchars($this->getMarkDoneForeverCommand()) . '</code>. '
+                . 'Add <code>' . self::CLASS_OPTION . '=Some\\Task\\Class</code> to only do one of them.</p>';
         }
         $html .= '<p>Review in the CMS: <a href="' . htmlspecialchars($adminLink) . '">' . htmlspecialchars($adminLink) . '</a></p></div>';
 

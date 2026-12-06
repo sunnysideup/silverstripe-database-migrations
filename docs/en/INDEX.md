@@ -142,6 +142,13 @@ If you change the task code after it has been run:
 - This is **noted** (at the end of `dev/build`, and in the CMS as "Changed since last run")
 - It is **not** a reason to run the migration again: it is not recommended and never run automatically
 - If you really do want to run it again, delete its attempt(s) in the database, or run the task directly
+- To stop it showing as changed, mark it as done: `vendor/bin/sake tasks:run-atomic-migrations --acknowledgechanged`
+  (or `dev/tasks/run-atomic-migrations?acknowledgechanged=1`). This stores the current hash on the latest attempt of
+  every changed migration. Nothing is run. A later edit of the file is noted again.
+- To never note changes to a migration again (even after future edits), mark it done forever:
+  `vendor/bin/sake tasks:run-atomic-migrations --markdoneforever` (or `?markdoneforever=1`).
+  This sets `IgnoreChangesForever` on the migration (new field: run dev/build). Nothing is run.
+- Both options apply to all changed migrations; add `--class="Some\Task\Class"` (or `?class=...`) to only do one.
 
 ## Ready-made migrations
 

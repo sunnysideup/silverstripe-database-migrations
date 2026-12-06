@@ -27,6 +27,7 @@ class AtomicMigrationModel extends DataObject
         'SortNumber' => 'Int',
         'RecommendedToRun' => 'Boolean',
         'SignatureChanged' => 'Boolean',
+        'IgnoreChangesForever' => 'Boolean',
     ];
 
     private static string $default_sort = '"RecommendedToRun" DESC, "SortNumber" ASC, "ID" DESC';
@@ -79,6 +80,7 @@ class AtomicMigrationModel extends DataObject
         'SortNumber' => 'Run Order (lower runs first)',
         'RecommendedToRun' => 'Recommended to run',
         'SignatureChanged' => 'Changed since last run (signature)',
+        'IgnoreChangesForever' => 'Never note changes (marked done forever)',
         'HasSignatureChanged' => 'Changed since last run (signature)',
         'RunCommand' => 'Command to run all recommended migrations',
     ];
@@ -144,9 +146,13 @@ class AtomicMigrationModel extends DataObject
     /**
      * Has the signature (file hash) of the task changed since it was last run?
      * This is for information only: it is not a reason to run the task again.
+     * Always false when the migration has been marked as done forever.
      */
     public function getHasSignatureChanged(): bool
     {
+        if ($this->IgnoreChangesForever) {
+            return false;
+        }
         $currentHash = $this->getCurrentHash();
         if ($currentHash === '' || ! $this->getHasRun()) {
             return false;
