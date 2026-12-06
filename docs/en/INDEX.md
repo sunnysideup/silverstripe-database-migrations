@@ -143,6 +143,43 @@ If you change the task code after it has been run:
 - It is **not** a reason to run the migration again: it is not recommended and never run automatically
 - If you really do want to run it again, delete its attempt(s) in the database, or run the task directly
 
+## Ready-made migrations
+
+### Linkable / gorriecoe links to silverstripe/linkfield
+
+`Sunnysideup\DatabaseMigrations\Migrations\AbstractLinkableToLinkFieldMigration` moves `has_one` links from the old
+`Link` table (sheadawson/silverstripe-linkable, gorriecoe/silverstripe-link and forks) to `silverstripe/linkfield`
+(install it first; it is only a suggestion of this module).
+It is abstract so it is never recommended by itself: extend it in your project and list the relations.
+
+1. In your code, change the relation to `SilverStripe\LinkField\Models\Link` and the form field to `SilverStripe\LinkField\Form\LinkField`, then run `dev/build`.
+2. Add a task:
+
+```php
+class MigrateSidebarActionLinks extends AbstractLinkableToLinkFieldMigration
+{
+    protected static string $commandName = 'migrate-sidebar-action-links';
+
+    protected string $title = 'Migrate sidebar action links to LinkField';
+
+    private static array $relations = [
+        MenuItem::class => ['SidebarAction'],
+    ];
+}
+```
+
+3. Try it: `vendor/bin/sake tasks:migrate-sidebar-action-links --dryrun`, then run it with `vendor/bin/sake tasks:run-atomic-migrations`.
+
+What it does:
+
+- For every owner it creates a new LinkField link of the right type (URL, Email, Phone, File or Page) with the title, "open in new window" and, for pages, the anchor, sets the link owner, and points `<Relation>ID` at the new link (draft, live and versions tables).
+- New links are published when the owner is not versioned or is published.
+- The old table is never changed or deleted.
+- Old links that are empty, missing or of an unknown type are reported and removed from the owner.
+- It is safe to run again: owners that already have a LinkField link are skipped. Any error fails the run (and is listed in the output).
+
+Config (`private static`): `old_link_table` (default `Link`), `relations`, `link_types` and `base_link_columns` (column mappings).
+
 ## Viewing Migration Status
 
 Visit `/admin/database-migration-admin` in your CMS to view:

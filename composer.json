@@ -17,6 +17,9 @@
     "silverstripe/framework": "^6.3.10",
     "silverstripe/admin": "^3.0"
   },
+  "suggest": {
+    "silverstripe/linkfield": "Needed to use AbstractLinkableToLinkFieldMigration"
+  },
   "autoload": {
     "psr-4": {
       "Sunnysideup\\DatabaseMigrations\\": "src/"
