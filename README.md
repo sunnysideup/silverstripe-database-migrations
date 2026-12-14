@@ -135,7 +135,7 @@ Sunnysideup\DatabaseMigrations\Api\AtomicMigrationApi:
 
 ### How It Works
 
-1. During `dev/build`, the module finds all classes implementing `AtomicMigrationInterface` (plus any configured in `also_run`)
+1. During `dev/build`, the module finds all classes implementing `AtomicMigrationInterface` (including classes that only inherit it from a parent class, plus any configured in `also_run`)
 2. For each task, it checks if it has ever been run successfully
 3. If not, the migration is flagged as "recommended to run". **It is not run.**
 4. At the very end of `dev/build` a NOTE lists all recommended migrations and how to run them
@@ -164,12 +164,14 @@ If you change the task code after it has been run:
 
 #### Linkable / gorriecoe links to silverstripe/linkfield
 
-`Sunnysideup\DatabaseMigrations\Migrations\AbstractLinkableToLinkFieldMigration` moves `has_one` links from the old
+`Sunnysideup\DatabaseMigrations\Migrations\AbstractLinkableToLinkFieldMigration` moves links from the old
 `Link` table (sheadawson/silverstripe-linkable, gorriecoe/silverstripe-link and forks) to `silverstripe/linkfield`
 (install it first; it is only a suggestion of this module).
 It is abstract so it is never recommended by itself: extend it in your project and list the relations.
 
-1. In your code, change the relation to `SilverStripe\LinkField\Models\Link` and the form field to `SilverStripe\LinkField\Form\LinkField`, then run `dev/build`.
+1. In your code, change the relations and the form fields, then run `dev/build`:
+   - `has_one` stays a `has_one`, but points at `SilverStripe\LinkField\Models\Link` and uses `SilverStripe\LinkField\Form\LinkField` (no third argument).
+   - `many_many` becomes `has_many` on `Link::class . '.Owner'` and uses `SilverStripe\LinkField\Form\MultiLinkField`.
 2. Add a task:
 
 ```php
@@ -182,6 +184,10 @@ class MigrateSidebarActionLinks extends AbstractLinkableToLinkFieldMigration
     private static array $relations = [
         MenuItem::class => ['SidebarAction'],
     ];
+
+    private static array $many_many_relations = [
+        Menu::class => ['Buttons' => []],
+    ];
 }
 ```
 
@@ -189,13 +195,22 @@ class MigrateSidebarActionLinks extends AbstractLinkableToLinkFieldMigration
 
 What it does:
 
-- For every owner it creates a new LinkField link of the right type (URL, Email, Phone, File or Page) with the title, "open in new window" and, for pages, the anchor, sets the link owner, and points `<Relation>ID` at the new link (draft, live and versions tables).
-- New links are published when the owner is not versioned or is published.
-- The old table is never changed or deleted.
-- Old links that are empty, missing or of an unknown type are reported and removed from the owner.
-- It is safe to run again: owners that already have a LinkField link are skipped. Any error fails the run (and is listed in the output).
+- **has_one:** every old link id found in the draft, live **and versions** table of an owner gets its own new link of the right type (URL, Email, Phone, File or Page) with the text, "open in new window" and, for pages, the anchor and query string. The new link is owned by that owner and every row that pointed at the old link is repointed at it (in one statement per table, because new ids can be the same numbers as old ids).
+- **many_many:** every row of the join table becomes a new link owned by the owner (so a link that was shared is copied), in the order of the join table's `Sort` column. Settings per relation (all optional): `table`, `owner_column`, `link_column`, `sort_column`.
+- New links are published when the owner row they come from is published (or when the owner is not versioned). Links that are only in older versions, or only in the draft, stay draft.
+- Old links that do not exist (any more) are set to `0` on the owner rows. The new link table has its own ids, so an old id could otherwise show an unrelated link. Old links that are empty (nothing to link to) are treated the same.
+- An old link of a type that is not in `link_types` is an **error** (nothing is dropped silently): add the type to `link_types` and run again.
+- The old table (and the old join table) is never changed or deleted.
+- Every owner is migrated in one transaction: it is either done or untouched. Any error fails the run (and is listed in the output); it is safe to run again, owners that are done are skipped.
+- When it has finished it checks that every migrated row points at a link that is owned by that owner and fails the run if not.
 
-Config (`private static`): `old_link_table` (default `Link`), `relations`, `link_types` and `base_link_columns` (column mappings).
+Things to know:
+
+- The new `ExternalUrl` is a `Varchar(255)`, the old `URL` was `Text`. If you have longer URLs the migration fails for that owner (it never cuts a URL). Widen the column in YAML and run `dev/build`:
+  `SilverStripe\LinkField\Models\ExternalLink: { db: { ExternalUrl: 'Varchar(2000)' } }`
+- A class that only had the `many_many` (no other fields) no longer has a table of its own after `dev/build`: the old tables are renamed `_obsolete_...` (data kept). The migration takes this into account.
+
+Config (`private static`): `old_link_table` (default `Link`), `relations`, `many_many_relations`, `link_types` and `base_link_columns` (column mappings).
 
 ### Viewing Migration Status
 

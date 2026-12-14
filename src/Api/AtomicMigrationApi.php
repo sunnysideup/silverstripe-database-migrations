@@ -54,7 +54,7 @@ class AtomicMigrationApi
         $array = [];
 
         // Implementors have no explicit sort key → fall back to the task's own number.
-        foreach (ClassInfo::implementorsOf(AtomicMigrationInterface::class) as $className) {
+        foreach ($this->getImplementors() as $className) {
             if (! $this->isRunnableClass($className)) {
                 continue;
             }
@@ -84,6 +84,24 @@ class AtomicMigrationApi
         );
 
         return $array;
+    }
+
+    /**
+     * The classes that implement the interface, including the ones that only inherit it from an
+     * (abstract) parent: the class manifest only lists classes that declare the interface themselves.
+     *
+     * @return array<string>
+     */
+    private function getImplementors(): array
+    {
+        $classNames = [];
+        foreach (ClassInfo::implementorsOf(AtomicMigrationInterface::class) as $className) {
+            foreach (ClassInfo::subclassesFor($className, true) as $subClassName) {
+                $classNames[$subClassName] = $subClassName;
+            }
+        }
+
+        return array_values($classNames);
     }
 
     private function isRunnableClass(string $className): bool
