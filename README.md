@@ -48,6 +48,9 @@ At the end of the build you will see something like:
       vendor/bin/sake dev/tasks/run-atomic-migrations
 ```
 
+In a terminal this message is shown in red (white on red banner, bold red text).
+Colour is switched off when output is piped or when the `NO_COLOR` environment variable is set.
+
 Run that task to run all recommended migrations (and record them as done).
 Add `dryrunonly=1` to only list them.
 

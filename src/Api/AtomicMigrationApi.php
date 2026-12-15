@@ -280,6 +280,19 @@ class AtomicMigrationApi
         ));
     }
 
+    /**
+     * ANSI escape code, only when writing to a terminal that wants colour
+     * (not when piped to a file or when NO_COLOR is set).
+     */
+    private function cliColour(string $code): string
+    {
+        if (getenv('NO_COLOR') !== false || ! defined('STDOUT') || ! stream_isatty(STDOUT)) {
+            return '';
+        }
+
+        return "\033[" . $code . 'm';
+    }
+
     public function getAdminLink(): string
     {
         try {
@@ -323,9 +336,14 @@ class AtomicMigrationApi
 
         if (Director::is_cli()) {
             $line = str_repeat('=', max(strlen($headline) + 4, 80));
-            $out = PHP_EOL . $line . PHP_EOL
-                . '  ' . $headline . PHP_EOL
-                . $line . PHP_EOL;
+            // white on red for the banner, bold red for the rest: hard to miss in a long dev/build log
+            $bannerStart = $this->cliColour('1;97;41');
+            $bodyStart = $this->cliColour('1;31');
+            $reset = $this->cliColour('0');
+            $out = PHP_EOL . $bannerStart . $line . $reset . PHP_EOL
+                . $bannerStart . '  ' . $headline . $reset . PHP_EOL
+                . $bannerStart . $line . $reset . PHP_EOL
+                . $bodyStart;
             if ($recommendedItems !== []) {
                 $out .= '  These migrations were NOT run during dev/build.' . PHP_EOL
                     . '  Please run them now (this also records them as done):' . PHP_EOL . PHP_EOL
@@ -344,7 +362,8 @@ class AtomicMigrationApi
                     . '  Add --' . self::CLASS_OPTION . '="Some\\Task\\Class" to only do one of them.' . PHP_EOL;
             }
             $out .= PHP_EOL . '  Review in the CMS: ' . $adminLink . PHP_EOL
-                . $line . PHP_EOL . PHP_EOL;
+                . $reset
+                . $bannerStart . $line . $reset . PHP_EOL . PHP_EOL;
 
             return $out;
         }
