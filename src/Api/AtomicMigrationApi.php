@@ -308,9 +308,11 @@ class AtomicMigrationApi
      *
      * @param array $recommended entries recommended to run (see syncStatuses())
      * @param array $changed     entries that changed since they were last run: for information only
+     * @param bool|null $asHtml  true = HTML, false = plain text, null = work it out (plain text on the command line)
      */
-    public function getRecommendationNote(array $recommended, array $changed = []): string
+    public function getRecommendationNote(array $recommended, array $changed = [], ?bool $asHtml = null): string
     {
+        $asHtml ??= ! Director::is_cli();
         $recommendedItems = $this->entriesToItems($recommended);
         // a migration that is recommended is not interesting as "changed" as well
         $recommendedClasses = array_column($recommended, 'ClassName');
@@ -334,7 +336,7 @@ class AtomicMigrationApi
         $changedIntro = 'These migrations have run before but their code has changed since. '
             . 'This is for your information only: it is NOT a reason to run them again.';
 
-        if (Director::is_cli()) {
+        if (! $asHtml) {
             $line = str_repeat('=', max(strlen($headline) + 4, 80));
             // white on red for the banner, bold red for the rest: hard to miss in a long dev/build log
             $bannerStart = $this->cliColour('1;97;41');
